@@ -21,13 +21,11 @@ const EventDetails = () => {
                     // Fetch participants
                     const pQuery = query(collection(db, "eventParticipants"), where("eventId", "==", id));
                     const pSnap = await getDocs(pQuery);
-                    const pIds = pSnap.docs.map(doc => doc.data().userId);
+                    const pIds = pSnap.docs.map(d => d.data().userId);
 
                     // Fetch participant profiles
                     if (pIds.length > 0) {
                         const usersData = [];
-                        // Firestore 'in' query to fetch multiple users by ID
-                        // Simple loop for demo or small participant lists
                         for (const uid of pIds) {
                             const uSnap = await getDoc(doc(db, "users", uid));
                             if (uSnap.exists()) {

@@ -4,7 +4,7 @@ const GenderSelect = () => {
     const navigate = useNavigate();
 
     return (
-        <div className="flex flex-col items-center justify-center min-h-[calc(100-80px)] p-6 bg-gradient-to-br from-pastelPink to-lavender">
+        <div className="flex flex-col items-center justify-center min-h-[calc(100vh-80px)] p-6 bg-gradient-to-br from-pastelPink to-lavender">
             <div className="text-center max-w-lg mb-12">
                 <h1 className="text-5xl font-extrabold text-gray-800 mb-4 tracking-tight">
                     Welcome to <span className="text-deepPink italic">HerCircle</span>

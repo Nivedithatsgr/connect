@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-pastel-pink: #FFF0F5;
+  --color-pastelPink: #FFF0F5;
   --color-lavender: #E6E6FA;
-  --color-deep-pink: #FFB6C1;
-  --color-soft-lavender: #F3E5F5;
+  --color-deepPink: #FFB6C1;
+  --color-softLavender: #F3E5F5;
 }
 
 body {
-  background-color: var(--color-pastel-pink);
+  background-color: var(--color-pastelPink);
   color: #1f2937;
   /* Gray-800 */
 }
@@ -18,9 +18,9 @@ body {
 }
 
 .btn-primary {
-  @apply bg-[var(--color-deep-pink)] text-white px-6 py-2 rounded-xl font-semibold hover:scale-105 transition-transform shadow-md hover:shadow-lg;
+  @apply bg-[var(--color-deepPink)] text-white px-6 py-2 rounded-xl font-semibold hover:scale-105 transition-transform shadow-md hover:shadow-lg;
 }
 
 .btn-secondary {
-  @apply bg-white border border-[var(--color-deep-pink)] text-[var(--color-deep-pink)] px-6 py-2 rounded-xl font-semibold hover:scale-105 transition-transform shadow-sm hover:shadow-md;
+  @apply bg-white border border-[var(--color-deepPink)] text-[var(--color-deepPink)] px-6 py-2 rounded-xl font-semibold hover:scale-105 transition-transform shadow-sm hover:shadow-md;
 }

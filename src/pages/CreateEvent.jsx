@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { auth, db } from '../firebase';
+import { db } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 const CreateEvent = () => {
     const [formData, setFormData] = useState({
@@ -12,25 +13,34 @@ const CreateEvent = () => {
         description: ''
     });
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
 
     const categories = ['Concert', 'Travel', 'Jam', 'Workshop', 'Outdoor'];
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!auth.currentUser) return;
+        setError('');
+
+        if (!currentUser) {
+            setError('You must be logged in to create an event.');
+            navigate('/login');
+            return;
+        }
 
         setLoading(true);
         try {
             await addDoc(collection(db, "events"), {
                 ...formData,
-                createdBy: auth.currentUser.uid,
+                createdBy: currentUser.uid,
+                creatorName: currentUser.displayName || 'Anonymous',
                 createdAt: serverTimestamp()
             });
             navigate('/dashboard');
-        } catch (error) {
-            console.error("Error creating event:", error);
-            alert("Error creating event: " + error.message);
+        } catch (err) {
+            console.error("Error creating event:", err);
+            setError("Error creating event: " + err.message);
         } finally {
             setLoading(false);
         }
@@ -40,6 +50,12 @@ const CreateEvent = () => {
         <div className="max-w-2xl mx-auto px-6 py-12">
             <div className="glass-card p-10">
                 <h2 className="text-3xl font-bold text-gray-800 mb-8">Create New Event</h2>
+
+                {error && (
+                    <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg mb-6 text-sm">
+                        {error}
+                    </div>
+                )}
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>

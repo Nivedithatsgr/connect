@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { auth, db } from '../firebase';
+import { db } from '../firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { useAuth } from '../contexts/AuthContext';
 
 const Profile = () => {
     const [formData, setFormData] = useState({
@@ -12,13 +13,14 @@ const Profile = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState(null);
+    const { currentUser } = useAuth();
 
     useEffect(() => {
         const fetchProfile = async () => {
-            if (!auth.currentUser) return;
+            if (!currentUser) return;
 
             try {
-                const docRef = doc(db, "users", auth.currentUser.uid);
+                const docRef = doc(db, "users", currentUser.uid);
                 const docSnap = await getDoc(docRef);
 
                 if (docSnap.exists()) {
@@ -32,32 +34,35 @@ const Profile = () => {
                 }
             } catch (error) {
                 console.error("Error fetching profile:", error);
+                setMessage({ type: 'error', text: "Failed to load profile: " + error.message });
             } finally {
                 setLoading(false);
             }
         };
 
         fetchProfile();
-    }, []);
+    }, [currentUser]);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!auth.currentUser) return;
+        if (!currentUser) return;
 
         setSaving(true);
         try {
             const interestsArray = formData.interests.split(',').map(i => i.trim()).filter(i => i !== '');
 
-            await updateDoc(doc(db, "users", auth.currentUser.uid), {
-                ...formData,
-                interests: interestsArray
+            await updateDoc(doc(db, "users", currentUser.uid), {
+                name: formData.name,
+                city: formData.city,
+                interests: interestsArray,
+                bio: formData.bio
             });
 
             setMessage({ type: 'success', text: "Profile updated successfully!" });
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
             console.error("Error updating profile:", error);
-            setMessage({ type: 'error', text: "Failed to update profile." });
+            setMessage({ type: 'error', text: "Failed to update profile: " + error.message });
         } finally {
             setSaving(false);
         }

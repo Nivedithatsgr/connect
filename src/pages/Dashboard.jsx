@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
-import { auth, db } from '../firebase';
-import { collection, query, getDocs, addDoc } from 'firebase/firestore';
+import { db } from '../firebase';
+import { collection, query, getDocs, addDoc, where } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 const Dashboard = () => {
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState(null);
     const navigate = useNavigate();
+    const { currentUser } = useAuth();
 
     useEffect(() => {
         const fetchEvents = async () => {
@@ -21,6 +23,7 @@ const Dashboard = () => {
                 setEvents(eventsData);
             } catch (error) {
                 console.error("Error fetching events:", error);
+                setMessage({ type: 'error', text: "Failed to load events: " + error.message });
             } finally {
                 setLoading(false);
             }
@@ -30,22 +33,37 @@ const Dashboard = () => {
     }, []);
 
     const handleJoinEvent = async (eventId) => {
-        if (!auth.currentUser) {
+        if (!currentUser) {
             navigate('/login');
             return;
         }
 
         try {
+            // Check if user already joined this event
+            const checkQuery = query(
+                collection(db, "eventParticipants"),
+                where("eventId", "==", eventId),
+                where("userId", "==", currentUser.uid)
+            );
+            const checkSnap = await getDocs(checkQuery);
+
+            if (!checkSnap.empty) {
+                setMessage({ type: 'error', text: "You have already joined this event!" });
+                setTimeout(() => setMessage(null), 3000);
+                return;
+            }
+
             await addDoc(collection(db, "eventParticipants"), {
                 eventId: eventId,
-                userId: auth.currentUser.uid,
+                userId: currentUser.uid,
                 joinedAt: new Date().toISOString()
             });
             setMessage({ type: 'success', text: "Successfully joined the event!" });
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
             console.error("Join event error:", error);
-            setMessage({ type: 'error', text: "Failed to join event." });
+            setMessage({ type: 'error', text: "Failed to join event: " + error.message });
+            setTimeout(() => setMessage(null), 3000);
         }
     };
 

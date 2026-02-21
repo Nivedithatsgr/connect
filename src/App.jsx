@@ -7,6 +7,7 @@ import Profile from './pages/Profile';
 import Restricted from './pages/Restricted';
 import EventDetails from './pages/EventDetails';
 import Navbar from './components/Navbar';
+import ProtectedRoute from './components/ProtectedRoute';
 
 function App() {
   return (
@@ -16,11 +17,19 @@ function App() {
         <Routes>
           <Route path="/" element={<GenderSelect />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/create-event" element={<CreateEvent />} />
-          <Route path="/profile" element={<Profile />} />
           <Route path="/restricted" element={<Restricted />} />
-          <Route path="/event/:id" element={<EventDetails />} />
+          <Route path="/dashboard" element={
+            <ProtectedRoute><Dashboard /></ProtectedRoute>
+          } />
+          <Route path="/create-event" element={
+            <ProtectedRoute><CreateEvent /></ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute><Profile /></ProtectedRoute>
+          } />
+          <Route path="/event/:id" element={
+            <ProtectedRoute><EventDetails /></ProtectedRoute>
+          } />
         </Routes>
       </div>
     </Router>

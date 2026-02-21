@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { auth } from '../firebase';
 import { signOut } from 'firebase/auth';
+import { useAuth } from '../contexts/AuthContext';
 
 const Navbar = () => {
     const navigate = useNavigate();
-    const user = auth.currentUser;
+    const { currentUser } = useAuth();
 
     const handleLogout = async () => {
         try {
@@ -21,7 +22,7 @@ const Navbar = () => {
                 HerCircle
             </Link>
             <div className="flex items-center space-x-6">
-                {auth.currentUser ? (
+                {currentUser ? (
                     <>
                         <Link to="/dashboard" className="text-gray-600 hover:text-deepPink transition-colors">Dashboard</Link>
                         <Link to="/profile" className="text-gray-600 hover:text-deepPink transition-colors">Profile</Link>
