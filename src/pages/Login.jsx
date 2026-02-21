@@ -14,11 +14,13 @@ const Login = () => {
     const [password, setPassword] = useState('');
     const [name, setName] = useState('');
     const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
 
     const handleAuth = async (e) => {
         e.preventDefault();
         setError('');
+        setLoading(true);
 
         try {
             if (isLogin) {
@@ -30,8 +32,8 @@ const Login = () => {
                 // Update Firebase Auth profile
                 await updateProfile(user, { displayName: name });
 
-                // Create initial user document in Firestore
-                await setDoc(doc(db, "users", user.uid), {
+                // Create initial user document in Firestore with timeout
+                const writePromise = setDoc(doc(db, "users", user.uid), {
                     uid: user.uid,
                     name: name,
                     email: email,
@@ -40,10 +42,22 @@ const Login = () => {
                     bio: '',
                     createdAt: new Date().toISOString()
                 });
+
+                const timeoutPromise = new Promise((_, reject) =>
+                    setTimeout(() => reject(new Error(
+                        'Firestore write timed out. Your account was created but profile setup failed. ' +
+                        'Please check Firestore security rules in Firebase Console.'
+                    )), 10000)
+                );
+
+                await Promise.race([writePromise, timeoutPromise]);
             }
             navigate('/dashboard');
         } catch (err) {
+            console.error("Auth error:", err);
             setError(err.message);
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -96,8 +110,8 @@ const Login = () => {
                         />
                     </div>
 
-                    <button type="submit" className="btn-primary w-full py-3 mt-4">
-                        {isLogin ? 'Login' : 'Sign Up'}
+                    <button type="submit" disabled={loading} className="btn-primary w-full py-3 mt-4 disabled:opacity-50">
+                        {loading ? 'Please wait...' : (isLogin ? 'Login' : 'Sign Up')}
                     </button>
                 </form>
 

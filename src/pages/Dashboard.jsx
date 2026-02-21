@@ -4,6 +4,16 @@ import { collection, query, getDocs, addDoc, where } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
+// Helper: race a promise against a timeout
+const withTimeout = (promise, ms = 10000) => {
+    const timeout = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error(
+            'Request timed out. Check your Firestore security rules in Firebase Console → Firestore → Rules.'
+        )), ms)
+    );
+    return Promise.race([promise, timeout]);
+};
+
 const Dashboard = () => {
     const [events, setEvents] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -15,7 +25,7 @@ const Dashboard = () => {
         const fetchEvents = async () => {
             try {
                 const q = query(collection(db, "events"));
-                const querySnapshot = await getDocs(q);
+                const querySnapshot = await withTimeout(getDocs(q));
                 const eventsData = querySnapshot.docs.map(doc => ({
                     id: doc.id,
                     ...doc.data()
@@ -45,7 +55,7 @@ const Dashboard = () => {
                 where("eventId", "==", eventId),
                 where("userId", "==", currentUser.uid)
             );
-            const checkSnap = await getDocs(checkQuery);
+            const checkSnap = await withTimeout(getDocs(checkQuery));
 
             if (!checkSnap.empty) {
                 setMessage({ type: 'error', text: "You have already joined this event!" });
@@ -53,17 +63,17 @@ const Dashboard = () => {
                 return;
             }
 
-            await addDoc(collection(db, "eventParticipants"), {
+            await withTimeout(addDoc(collection(db, "eventParticipants"), {
                 eventId: eventId,
                 userId: currentUser.uid,
                 joinedAt: new Date().toISOString()
-            });
+            }));
             setMessage({ type: 'success', text: "Successfully joined the event!" });
             setTimeout(() => setMessage(null), 3000);
         } catch (error) {
             console.error("Join event error:", error);
             setMessage({ type: 'error', text: "Failed to join event: " + error.message });
-            setTimeout(() => setMessage(null), 3000);
+            setTimeout(() => setMessage(null), 5000);
         }
     };
 

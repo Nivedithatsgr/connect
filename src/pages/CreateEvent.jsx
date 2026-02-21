@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { db } from '../firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, addDoc } from 'firebase/firestore';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -31,16 +31,32 @@ const CreateEvent = () => {
 
         setLoading(true);
         try {
-            await addDoc(collection(db, "events"), {
+            // Use a timeout to detect if Firestore is hanging (e.g. security rules blocking)
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error(
+                    'Request timed out. Please check your Firestore security rules in the Firebase Console. ' +
+                    'Go to Firebase Console → Firestore Database → Rules, and make sure authenticated users can write.'
+                )), 10000)
+            );
+
+            const writePromise = addDoc(collection(db, "events"), {
                 ...formData,
                 createdBy: currentUser.uid,
                 creatorName: currentUser.displayName || 'Anonymous',
-                createdAt: serverTimestamp()
+                createdAt: new Date().toISOString()
             });
+
+            await Promise.race([writePromise, timeoutPromise]);
             navigate('/dashboard');
         } catch (err) {
             console.error("Error creating event:", err);
-            setError("Error creating event: " + err.message);
+
+            let errorMsg = err.message;
+            if (err.code === 'permission-denied' || errorMsg.includes('permission')) {
+                errorMsg = 'Permission denied. Please update your Firestore security rules in the Firebase Console to allow authenticated users to write.';
+            }
+
+            setError(errorMsg);
         } finally {
             setLoading(false);
         }
